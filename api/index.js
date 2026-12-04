@@ -6,6 +6,19 @@ const app = express();
 app.use(express.json({ limit: "2mb" }));
 app.use(express.urlencoded({ extended: true, limit: "2mb" }));
 
+// Vercel rewrites /api/* to this single function. Restore the original
+// endpoint path from the rewrite query so Express can match /api routes.
+app.use((req, res, next) => {
+  const route = req.query && req.query.route;
+  if (typeof route === "string" && route) {
+    const url = new URL(req.url, "http://localhost");
+    url.searchParams.delete("route");
+    const query = url.searchParams.toString();
+    req.url = "/api/" + route.replace(/^\\/+/, "") + (query ? "?" + query : "");
+  }
+  next();
+});
+
 const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const ADMIN_USER = process.env.ADMIN_USER;
