@@ -140,7 +140,6 @@ function enterAwardWebsite(){
   $("welcome").classList.add("hide");
   auriOpen();
   $("auriPanel").classList.add("auri-intro");
-  setTimeout(()=>$("auriPanel").classList.remove("auri-intro"),6500);
 }
 $("adminOpen").addEventListener("click",e=>{e.preventDefault();$("adminModal").classList.remove("hide")});
 $("adminClose").addEventListener("click",()=>$("adminModal").classList.add("hide"));
