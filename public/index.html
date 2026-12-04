@@ -103,7 +103,36 @@ let auriLastReply="Hello! I'm AURI, your Head of State Award registration assist
 let auriHistory=[];
 let auriSpeakEnabled=true,auriRecognition=null,auriIdlePrompted=false;
 function auriAddMessage(text,who="bot"){const box=$("auriMessages");const node=document.createElement("div");node.className="auri-msg "+who;node.textContent=text;box.appendChild(node);box.scrollTop=box.scrollHeight;if(who==="bot"||who==="user"){auriHistory.push({role:who==="user"?"user":"model",text:String(text).slice(0,2000)});if(auriHistory.length>12)auriHistory=auriHistory.slice(-12)}if(who==="bot"){auriLastReply=text;if(auriSpeakEnabled)auriSpeak(text)}}
-function auriSpeak(text){if(!("speechSynthesis" in window)||typeof SpeechSynthesisUtterance==="undefined"){auriVoiceStatus("This browser does not support spoken replies. Please open the website in Chrome.");return}try{const synth=window.speechSynthesis;synth.cancel();const utterance=new SpeechSynthesisUtterance(String(text||"Hello! I am AURI."));utterance.lang="en-US";utterance.rate=0.9;utterance.pitch=1;utterance.volume=1;const voices=synth.getVoices();const voice=voices.find(v=>/^en(-|_)?US$/i.test(v.lang))||voices.find(v=>v.lang&&v.lang.toLowerCase().startsWith("en"))||null;if(voice)utterance.voice=voice;utterance.onstart=()=>{$("auriHead").classList.add("auri-speaking");auriVoiceStatus("AURI is speaking…")};utterance.onend=()=>{$("auriHead").classList.remove("auri-speaking");auriVoiceStatus("Voice is ready.")};utterance.onerror=(event)=>{$("auriHead").classList.remove("auri-speaking");console.warn("AURI speech error:",event.error);auriVoiceStatus("Voice playback failed. Check your phone's media volume and text-to-speech settings.")};synth.resume();synth.speak(utterance)}catch(error){console.error("AURI speech failed:",error);auriVoiceStatus("AURI could not start speaking. Check your phone's text-to-speech settings.")}}
+function auriSpeak(text){
+  if(!("speechSynthesis" in window)||typeof SpeechSynthesisUtterance==="undefined"){
+    auriVoiceStatus("Spoken replies are not supported in this browser. Please open AURI in Chrome.");return;
+  }
+  const synth=window.speechSynthesis;
+  try{
+    synth.cancel();
+    synth.resume();
+    const utterance=new SpeechSynthesisUtterance(String(text||"Hello! I am AURI."));
+    utterance.lang="en-US";utterance.rate=0.9;utterance.pitch=1;utterance.volume=1;
+    const chooseVoice=()=>{
+      const voices=synth.getVoices();
+      const voice=voices.find(v=>/^en(-|_)?US$/i.test(v.lang))||voices.find(v=>v.lang&&v.lang.toLowerCase().startsWith("en"));
+      if(voice)utterance.voice=voice;
+    };
+    chooseVoice();
+    utterance.onstart=()=>{$("auriHead").classList.add("auri-speaking");auriVoiceStatus("AURI is speaking…");};
+    utterance.onend=()=>{$("auriHead").classList.remove("auri-speaking");auriVoiceStatus("Voice is ready.");};
+    utterance.onerror=(event)=>{
+      $("auriHead").classList.remove("auri-speaking");
+      console.warn("AURI speech error:",event.error);
+      auriVoiceStatus("AURI voice did not play. Tap Test sound once, then try again.");
+    };
+    // Mobile browsers may suspend speech until a user gesture resumes the engine.
+    window.setTimeout(()=>{try{synth.resume();synth.speak(utterance);}catch(error){console.error(error);auriVoiceStatus("AURI could not start speaking. Tap Test sound.");}},120);
+  }catch(error){
+    console.error("AURI speech failed:",error);
+    auriVoiceStatus("AURI could not start speaking. Tap Test sound and check your phone's text-to-speech settings.");
+  }
+}
 function auriVoiceStatus(message){const el=$("auriVoiceStatus");if(el)el.textContent=message}
 if("speechSynthesis"in window){window.speechSynthesis.getVoices();window.speechSynthesis.onvoiceschanged=()=>window.speechSynthesis.getVoices()}
 function auriOpen(){ $("auriPanel").classList.remove("hide");$("auriPanel").classList.add("auri-intro");$("auriInput").focus();if(!$("auriMessages").dataset.opened){$("auriMessages").dataset.opened="1";auriLastReply="Hello! Welcome to the Head of State Award website. My name is AURI, and I am here to help you with your registration. You can ask me questions by typing or using the microphone.";auriSpeak(auriLastReply);}}
