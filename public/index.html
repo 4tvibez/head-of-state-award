@@ -59,6 +59,7 @@ button{border:0;border-radius:11px;padding:14px 18px;font-weight:1000;cursor:poi
 <button type="submit" class="submit">✈️ SUBMIT REGISTRATION ›</button><div id="status" class="status"></div>
 </form></section></div>
 
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script>
 let token=null,target=null,cachedRegistrations=[];const $=id=>document.getElementById(id);
 
@@ -93,34 +94,53 @@ $("saveDate").addEventListener("click",async()=>{const value=$("adminDate").valu
 
 $("exportRegs").addEventListener("click",()=>{
   if(!cachedRegistrations.length){$("saveMsg").textContent="There are no registrations to export yet.";return}
+  if(typeof XLSX==="undefined"){
+    $("saveMsg").textContent="The Excel export library could not load. Please refresh the page and try again.";
+    return;
+  }
   const columns=[
-    ["Registration ID","id"],["Full Name","fullName"],["Email","email"],["Phone","phone"],
-    ["Gender","gender"],["Department","department"],["Selected Award","awardSelection"],
-    ["Readiness","ready"],["Surname","surname"],["First Name","firstName"],
-    ["Address","address"],["Home Phone","homePhone"],["Mobile Phone","mobilePhone"],
-    ["Date of Birth","dateOfBirth"],["Age","age"],["Award Unit","awardUnit"],
-    ["Previous Experience","previousExperience"],["Experience Details","previousExperienceDetails"],
-    ["Guardian Name","guardianName"],["Guardian Contact","guardianContact"],
-    ["Comment","comment"],["Passport Photo","passportPhoto"],["Registration Date","createdAt"]
+    "Registration ID","Full Name","Email","Phone","Gender","Department","Selected Award",
+    "Readiness","Surname","First Name","Address","Home Phone","Mobile Phone","Date of Birth",
+    "Age","Award Unit","Award Level","Previous Experience","Experience Details",
+    "Guardian Name","Guardian Contact","Guardian Consent","Consent Date","Comment",
+    "Passport Photo","Registration Date"
   ];
-  const safe=value=>{
-    let s=String(value??"");
-    if(/^[=+@\\-\\t\\r]/.test(s))s="'"+s;
-    return '"'+s.replace(/"/g,'""')+'"';
-  };
-  const rows=[columns.map(col=>safe(col[0])).join(",")];
-  cachedRegistrations.forEach((item,index)=>{
-    rows.push(columns.map(([label,key])=>{
-      if(key==="id")return safe(item.id??index+1);
-      if(key==="passportPhoto")return safe(item[key]?"Uploaded (view photo in administrator dashboard)":"Not uploaded");
-      return safe(item[key]);
-    }).join(","));
-  });
-  const blob=new Blob(["\\uFEFF"+rows.join("\\r\\n")],{type:"text/csv;charset=utf-8;"});
-  const url=URL.createObjectURL(blob),a=document.createElement("a");
-  a.href=url;a.download="head-of-state-award-registrations.csv";
-  document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
-  $("saveMsg").textContent="✓ Spreadsheet export downloaded. Open the CSV file with Excel.";
+  const rows=cachedRegistrations.map((item,index)=>({
+    "Registration ID":item.id??index+1,
+    "Full Name":item.fullName||"",
+    "Email":item.email||"",
+    "Phone":item.phone||"",
+    "Gender":item.gender||"",
+    "Department":item.department||"",
+    "Selected Award":item.awardSelection||"",
+    "Readiness":item.ready||"",
+    "Surname":item.surname||"",
+    "First Name":item.firstName||"",
+    "Address":item.address||"",
+    "Home Phone":item.homePhone||"",
+    "Mobile Phone":item.mobilePhone||"",
+    "Date of Birth":item.dateOfBirth||"",
+    "Age":item.age||"",
+    "Award Unit":item.awardUnit||"",
+    "Award Level":item.awardLevel||"",
+    "Previous Experience":item.previousExperience||"",
+    "Experience Details":item.previousExperienceDetails||"",
+    "Guardian Name":item.guardianName||"",
+    "Guardian Contact":item.guardianContact||"",
+    "Guardian Consent":item.guardianConsent||"",
+    "Consent Date":item.consentDate||"",
+    "Comment":item.comment||"",
+    "Passport Photo":item.passportPhoto?"Uploaded (see administrator dashboard)":"Not uploaded",
+    "Registration Date":item.createdAt||""
+  }));
+  const worksheet=XLSX.utils.json_to_sheet(rows,{header:columns});
+  worksheet["!cols"]=columns.map((name,index)=>({wch:index===0?16:index===1?26:index===2?30:index===11||index===12?18:index===18?38:index===24?34:20}));
+  worksheet["!autofilter"]={ref:worksheet["!ref"]};
+  worksheet["!freeze"]={xSplit:0,ySplit:1,topLeftCell:"A2",activePane:"bottomLeft",state:"frozen"};
+  const workbook=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(workbook,worksheet,"Registrations");
+  XLSX.writeFile(workbook,"head-of-state-award-registrations.xlsx");
+  $("saveMsg").textContent="✓ Excel spreadsheet downloaded with separate columns and one student per row.";
 });
 
 function escapeHtml(v){return String(v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#039;")}
