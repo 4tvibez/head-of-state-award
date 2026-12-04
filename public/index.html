@@ -31,12 +31,40 @@ button{border:0;border-radius:11px;padding:14px 18px;font-weight:1000;cursor:poi
 .adminGrid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.adminTop{display:flex;justify-content:space-between;align-items:center;gap:10px}.gold{background:#ffd34e}.muted{color:#64748b;font-size:12px}
 .photo-preview{margin-top:10px;text-align:center}.photo-preview img{max-width:150px;max-height:150px;border-radius:10px;border:2px solid #ffd34e;display:none}
 @media(max-width:650px){.grid,.choices,.countline,.adminGrid,.excite{grid-template-columns:1fr}.logo{width:170px;height:170px}.card{padding:16px}.wrap{padding:12px 9px 25px}}
+
+/* AURI human-style assistant */
+.auri-launcher{position:fixed;right:18px;bottom:18px;z-index:30;border:2px solid #ffd34e;border-radius:50%;width:76px;height:76px;padding:0;background:linear-gradient(145deg,#10264b,#030b1c);box-shadow:0 5px 28px #0009;overflow:hidden}
+.auri-launcher svg{width:100%;height:100%}.auri-launcher:after{content:"";position:absolute;right:3px;bottom:4px;width:13px;height:13px;background:#16a34a;border:2px solid white;border-radius:50%}
+.auri-panel{position:fixed;right:18px;bottom:105px;z-index:31;width:min(370px,calc(100vw - 24px));height:min(560px,calc(100vh - 135px));background:#fff;border:2px solid #d6ad3b;border-radius:20px;box-shadow:0 18px 60px #0009;display:flex;flex-direction:column;overflow:hidden;color:#12213b}
+.auri-panel.hide{display:none}.auri-head{display:flex;align-items:center;gap:10px;padding:12px;background:linear-gradient(110deg,#071a3c,#1b3154);color:#fff}
+.auri-avatar{width:48px;height:48px;border-radius:50%;background:#f6d98a;border:2px solid #ffd34e;flex:none;overflow:hidden}.auri-avatar svg{width:100%;height:100%}
+.auri-head strong{font-size:17px}.auri-head small{display:block;color:#bfe8cb}.auri-head button{background:transparent;color:white;padding:7px;font-size:18px}
+.auri-messages{padding:13px;overflow:auto;flex:1;background:linear-gradient(#f8faff,#edf2fb)}.auri-msg{padding:11px 13px;border-radius:15px;margin:8px 0;max-width:90%;font-size:14px;line-height:1.45;white-space:pre-wrap}.auri-msg.bot{background:white;border:1px solid #e0e6f0;margin-right:auto}.auri-msg.user{background:#173c83;color:white;margin-left:auto}
+.auri-tools{display:flex;gap:7px;padding:9px 11px;background:#fff;border-top:1px solid #e5e7eb}.auri-tools select{padding:8px;max-width:115px;font-size:12px}.auri-tools button{padding:9px 11px;background:#f4e3ad;color:#14284a}
+.auri-compose{display:flex;gap:7px;padding:10px;background:white;border-top:1px solid #e5e7eb}.auri-compose input{min-width:0;flex:1;border-radius:22px}.auri-compose button{background:#173c83;color:white;padding:10px 14px}
+.auri-speaking{animation:auriPulse 1s infinite alternate}.auri-speaking .auri-avatar{box-shadow:0 0 0 5px #ffd34e66}
+@keyframes auriPulse{to{filter:brightness(1.15)}}
+.auri-welcome{font-size:15px;line-height:1.5}.auri-skip{background:transparent;color:#fff;border:1px solid #ffffff66;margin-top:8px}
+@media(max-width:650px){.auri-launcher{width:64px;height:64px;right:12px;bottom:12px}.auri-panel{right:8px;bottom:85px;width:calc(100vw - 16px);height:min(520px,calc(100vh - 105px))}}
+
 </style>
 </head>
 <body>
 <div id="welcome" class="welcome"><div class="welcomeBox"><div class="wave">👋😀</div><h2>Welcome!</h2><p>Welcome to the <b>Head of State Award Registration</b>.</p><h3>🏆 How excited are you?</h3><div class="excite">
 <button type="button" data-v="Very Excited" onclick="selectExcitement(this)">🔥 Very Excited!</button><button type="button" data-v="Excited" onclick="selectExcitement(this)">😊 Excited!</button><button type="button" data-v="A Little Excited" onclick="selectExcitement(this)">✨ A Little Excited</button>
 </div><button id="enter" class="enter" type="button" onclick="enterAwardWebsite()" disabled>🚀 ENTER THE AWARD WEBSITE</button></div></div>
+
+
+<!-- AURI virtual host -->
+<button class="auri-launcher" id="auriLauncher" type="button" aria-label="Open AURI assistant" title="Talk to AURI">
+<svg viewBox="0 0 100 100" role="img" aria-label="AURI human assistant"><defs><linearGradient id="auriSkin" x2="1" y2="1"><stop stop-color="#b96f43"/><stop offset="1" stop-color="#6e3928"/></linearGradient></defs><circle cx="50" cy="50" r="49" fill="#10264b"/><path d="M17 94 Q18 67 50 66 Q82 67 84 94" fill="#080f20"/><path d="M29 39 Q25 10 52 12 Q79 13 73 45 L69 64 Q50 80 31 62Z" fill="url(#auriSkin)"/><path d="M27 39 Q22 12 50 9 Q77 10 75 36 Q62 22 48 25 Q38 36 27 39" fill="#171313"/><ellipse cx="41" cy="46" rx="4" ry="5" fill="#fff"/><ellipse cx="60" cy="46" rx="4" ry="5" fill="#fff"/><circle cx="42" cy="47" r="2" fill="#17243c"/><circle cx="60" cy="47" r="2" fill="#17243c"/><path d="M43 59 Q51 66 60 58" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M24 88 L30 72 L50 82 L70 72 L77 88" fill="#d8a928"/><path d="M45 78 L50 72 L55 78 L50 84Z" fill="#fff1b7"/></svg>
+</button>
+<section class="auri-panel hide" id="auriPanel" aria-label="AURI assistant">
+<header class="auri-head" id="auriHead"><div class="auri-avatar"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="49" fill="#f3d38a"/><path d="M12 100 Q17 67 50 66 Q83 67 88 100" fill="#101c36"/><path d="M29 39 Q24 12 51 12 Q78 13 73 44 L69 64 Q50 80 31 62Z" fill="#945334"/><path d="M27 39 Q22 12 50 9 Q77 10 75 36 Q62 22 48 25 Q38 36 27 39" fill="#171313"/><ellipse cx="41" cy="46" rx="4" ry="5" fill="#fff"/><ellipse cx="60" cy="46" rx="4" ry="5" fill="#fff"/><circle cx="42" cy="47" r="2" fill="#17243c"/><circle cx="60" cy="47" r="2" fill="#17243c"/><path d="M43 59 Q51 66 60 58" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg></div><div style="flex:1"><strong>AURI</strong><small>● Your award registration guide</small></div><button id="auriClose" type="button" aria-label="Close">✕</button></header>
+<div class="auri-messages" id="auriMessages"><div class="auri-msg bot">Hello! 👋 I'm AURI, your Head of State Award registration assistant. You can type or use the microphone to ask me for help.</div></div>
+<div class="auri-tools"><select id="auriLanguage" aria-label="Assistant language"><option value="en">English</option><option value="tw">Twi</option><option value="ga">Ga</option></select><button id="auriSpeakToggle" type="button">🔊 Read replies</button><button id="auriRepeat" type="button">↻ Repeat</button></div>
+<form class="auri-compose" id="auriForm"><button id="auriMic" type="button" title="Speak to AURI">🎙️</button><input id="auriInput" placeholder="Ask AURI a question..." autocomplete="off" aria-label="Message AURI"><button type="submit">➤</button></form>
+</section>
 
 <a class="adminLink" href="#" id="adminOpen">🔐 Administrator</a>
 <div id="adminModal" class="modal hide"><div class="adminBox"><div class="adminTop"><h2>🔐 Administrator Dashboard</h2><button type="button" id="adminClose">✕</button></div>
@@ -62,6 +90,35 @@ button{border:0;border-radius:11px;padding:14px 18px;font-weight:1000;cursor:poi
 <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
 <script>
 let token=null,target=null,cachedRegistrations=[];const $=id=>document.getElementById(id);
+
+/* AURI voice-enabled registration helper (starter version) */
+let auriLastReply="Hello! I'm AURI, your Head of State Award registration assistant. How can I help you?";
+let auriSpeakEnabled=true,auriRecognition=null,auriIdlePrompted=false;
+function auriAddMessage(text,who="bot"){const box=$("auriMessages");const node=document.createElement("div");node.className="auri-msg "+who;node.textContent=text;box.appendChild(node);box.scrollTop=box.scrollHeight;if(who==="bot"){auriLastReply=text;if(auriSpeakEnabled)auriSpeak(text)}}
+function auriSpeak(text){if(!("speechSynthesis" in window))return;window.speechSynthesis.cancel();const utterance=new SpeechSynthesisUtterance(text);const lang=$("auriLanguage")?.value||"en";utterance.lang=lang==="tw"?"ak-GH":lang==="ga"?"en-GH":"en-GH";utterance.rate=0.96;utterance.onstart=()=>$("auriHead").classList.add("auri-speaking");utterance.onend=()=> $("auriHead").classList.remove("auri-speaking");window.speechSynthesis.speak(utterance)}
+function auriOpen(){ $("auriPanel").classList.remove("hide");$("auriInput").focus();if(!$("auriMessages").dataset.opened){$("auriMessages").dataset.opened="1";}}
+function auriAnswer(q){const s=q.toLowerCase();const lang=$("auriLanguage").value;
+if(lang==="tw"){if(/hello|hi|welcome|maakye/.test(s))return "Akwaaba! Mema wo akwaaba wɔ Head of State Award no mu. Mɛboa wo wɔ wo registration no mu.";if(/help|stuck|problem|error/.test(s))return "Ɛyɛ! Mewɔ ha sɛ mɛboa wo. Ka asɛm a ɛhaw wo kyerɛ me.";if(/register|registration|form/.test(s))return "Yɛ registration no nkakrankakra. Hyɛ wo din, email ne nsɛm a wɔhwehwɛ no ma. Hwɛ sɛ nsɛm no nyinaa yɛ nokware ansa na wo de amena.";return "Meda wo ase. Mɛboa wo wɔ registration no mu. Sɛ wopɛ mmoa a, ka nea ɛhaw wo kyerɛ me."}
+if(lang==="ga"){if(/hello|hi|welcome/.test(s))return "Ojekoo! Akwaaba kɛ Head of State Award registration. Mɛyɛ me best kɛ mɛboa wo.";if(/help|stuck|problem|error/.test(s))return "Mɛba mɔɔ! Niŋ tsɔɔ niŋ hewalɛ. Kɛ bo niŋ hewalɛ lɛ kɛ mi.";return "Medaase. Mɛboa wo kɛ registration lɛ. Kɛ bo niŋ hewalɛ lɛ kɛ mi."}
+if(/twi|ga|language/.test(s))return "You can choose English, Twi or Ga from the language menu below. You can change it at any time.";
+if(/photo|picture|upload/.test(s))return "To add your passport photo, choose the Passport Photo field and select an image from your device. If it fails, try a smaller image.";
+if(/department|course/.test(s))return "Choose the department that you currently belong to from the department list on the registration form.";
+if(/award|bronze|silver|gold/.test(s))return "Select the award option that applies to you. If you're unsure which award to choose, ask your award coordinator before submitting.";
+if(/submit|send|finish/.test(s))return "Before submitting, check that your name, contact details, department and award selection are correct. The website will show a confirmation after a successful submission.";
+if(/email|phone|name|date|age|form|register|registration/.test(s))return "I can guide you through the form. Complete each required field marked with an asterisk (*). If a field is unclear, tell me its name and I'll explain it.";
+if(/error|failed|problem|wrong|stuck|help/.test(s))return "No worries, I'm here to help. Tell me what you see on the screen, or describe the field you're having trouble with.";
+if(/head of state|award|about/.test(s))return "The Head of State Award recognises young people's development, effort and achievement. I can help explain the registration fields, but please check official award details with your coordinator.";
+return "Thanks for asking! I'm the first version of AURI, so I can help with common registration questions. Tell me which part of the form you're working on, and I'll guide you step by step.";
+}
+$("auriLauncher").addEventListener("click",auriOpen);$("auriClose").addEventListener("click",()=>{$("auriPanel").classList.add("hide");if("speechSynthesis"in window)window.speechSynthesis.cancel()});
+$("auriForm").addEventListener("submit",e=>{e.preventDefault();const q=$("auriInput").value.trim();if(!q)return;auriAddMessage(q,"user");$("auriInput").value="";const reply=auriAnswer(q);setTimeout(()=>auriAddMessage(reply),350)});
+$("auriSpeakToggle").addEventListener("click",()=>{auriSpeakEnabled=!auriSpeakEnabled;$("auriSpeakToggle").textContent=auriSpeakEnabled?"🔊 Read replies":"🔇 Silent replies";if(!auriSpeakEnabled&&"speechSynthesis"in window)window.speechSynthesis.cancel()});
+$("auriRepeat").addEventListener("click",()=>auriSpeak(auriLastReply));
+$("auriMic").addEventListener("click",()=>{const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){auriAddMessage("Voice input isn't supported in this browser. Please type your question instead.");return}try{auriRecognition=new SR();const l=$("auriLanguage").value;auriRecognition.lang=l==="tw"?"ak-GH":l==="ga"?"en-GH":"en-GH";auriRecognition.interimResults=false;auriRecognition.onstart=()=>$("auriMic").textContent="🔴";auriRecognition.onend=()=>$("auriMic").textContent="🎙️";auriRecognition.onerror=()=>auriAddMessage("I couldn't hear that clearly. Please try again or type your question.");auriRecognition.onresult=e=>{$("auriInput").value=e.results[0][0].transcript;$("auriForm").requestSubmit()};auriRecognition.start()}catch(err){auriAddMessage("Microphone could not start. Please check browser microphone permission.")}});
+$("auriLanguage").addEventListener("change",()=>{const l=$("auriLanguage").value;const greeting=l==="tw"?"Akwaaba! Mɛboa wo wɔ wo registration no mu.":l==="ga"?"Ojekoo! Mɛboa wo kɛ registration lɛ.":"Language changed to English. I can help you with your registration.";auriAddMessage(greeting)});
+let auriIdleTimer;function auriResetIdle(){clearTimeout(auriIdleTimer);auriIdlePrompted=false;auriIdleTimer=setTimeout(()=>{if(!$("auriPanel").classList.contains("hide")||auriIdlePrompted)return;auriIdlePrompted=true;auriOpen();auriAddMessage("Hi there! 😊 Do you need help with the registration? I'm right here if you have a question.")},60000)}
+document.addEventListener("input",e=>{if(e.target.closest("#form"))auriResetIdle()});document.addEventListener("focusin",e=>{if(e.target.closest("#form"))auriResetIdle()});auriResetIdle();
+
 
 function selectExcitement(button){
   document.querySelectorAll(".excite button").forEach(x=>x.classList.remove("sel"));
