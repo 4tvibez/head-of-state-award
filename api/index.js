@@ -80,6 +80,87 @@ function auth(req, res, next) {
 app.get("/api/health", (req, res) => {
   res.json({ ok: true, configured: Boolean(configReady()) });
 });
+
+const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
+const GEMINI_MODEL = "gemini-3.8-flash";
+const auriRequestCounts = new Map();
+const AURI_SYSTEM_INSTRUCTION = [
+  "You are AURI, the friendly AI assistant on the Ghana Head of State Award registration website.",
+  "You can answer general knowledge questions and help with learning, technology, writing, and programming, including explaining and generating code when asked.",
+  "You also guide visitors through this website. The form asks for full name, email, phone, gender, department, award level (Bronze, Silver, Gold), surname, first name, address, home/mobile phone, date of birth, age, Award Unit, previous experience, guardian details, passport photo, readiness, and a comment. Required fields are marked with an asterisk.",
+  "To register, complete required fields, check the information, upload a JPG/PNG/WEBP passport photo under 900 KB if needed, and submit. Wait for the success message.",
+  "The Administrator button is for the authorised website administrator only. Applicants do not need administrator access. Never ask for or reveal administrator passwords, API keys, or other secrets.",
+  "The administrator sets the official countdown and can view/export registration records. You cannot access those records, change countdowns, submit forms, or perform administrator actions.",
+  "Be accurate about official Award rules, eligibility, fees, deadlines, and school-specific Award Unit details. Never invent official policies. If unsure, say so and direct the visitor to their Award Coordinator or official Head of State Award Scheme sources.",
+  "Do not ask people to share passwords, payment card details, full identity documents, or private registration information in chat. Do not repeat sensitive details if a visitor shares them.",
+  "Answer in the language selected by the visitor: English, Twi, or Ga. Use simple, respectful language. If you are not confident in Twi or Ga, politely say so and offer English.",
+  "Be friendly, concise, patient, and encouraging. For coding questions, give usable code and explain where it belongs. Do not claim to be human; you are an AI assistant."
+].join(" ");
+
+app.post("/api/auri-chat", async (req, res) => {
+  if (!GEMINI_API_KEY) {
+    return res.status(503).json({ code: "AI_NOT_CONFIGURED", error: "AURI's AI connection has not been configured yet." });
+  }
+
+  const forwarded = String(req.headers["x-forwarded-for"] || "").split(",")[0].trim();
+  const clientKey = forwarded || req.socket?.remoteAddress || "unknown";
+  const now = Date.now();
+  const current = auriRequestCounts.get(clientKey);
+  if (current && now - current.startedAt < 5 * 60 * 1000 && current.count >= 30) {
+    return res.status(429).json({ code: "RATE_LIMITED", error: "AURI has reached the short-term free-use limit. Please wait a few minutes and try again." });
+  }
+  if (!current || now - current.startedAt >= 5 * 60 * 1000) {
+    auriRequestCounts.set(clientKey, { startedAt: now, count: 1 });
+  } else {
+    current.count += 1;
+  }
+  if (auriRequestCounts.size > 2000) {
+    for (const [key, value] of auriRequestCounts) {
+      if (now - value.startedAt >= 5 * 60 * 1000) auriRequestCounts.delete(key);
+    }
+  }
+
+  const language = ["en", "tw", "ga"].includes(req.body?.language) ? req.body.language : "en";
+  const messages = Array.isArray(req.body?.messages) ? req.body.messages.slice(-12) : [];
+  const contents = [];
+  for (const item of messages) {
+    if (!item || !["user", "model"].includes(item.role) || typeof item.text !== "string") continue;
+    const value = item.text.trim().slice(0, 2000);
+    if (value) contents.push({ role: item.role, parts: [{ text: value }] });
+  }
+  if (!contents.length || contents[contents.length - 1].role !== "user") {
+    return res.status(400).json({ error: "Please enter a question for AURI." });
+  }
+
+  try {
+    const { GoogleGenAI } = require("@google/genai");
+    const ai = new GoogleGenAI({ apiKey: GEMINI_API_KEY });
+    const languageNames = { en: "English", tw: "Twi (Akan)", ga: "Ga" };
+    const result = await ai.models.generateContent({
+      model: GEMINI_MODEL,
+      contents,
+      config: {
+        systemInstruction: AURI_SYSTEM_INSTRUCTION + "\n\nRespond in " + languageNames[language] + ".",
+        temperature: 0.65,
+        maxOutputTokens: 900
+      }
+    });
+    const reply = String(result.text || "").trim();
+    if (!reply) return res.status(502).json({ error: "AURI could not prepare an answer. Please try again." });
+    res.json({ reply });
+  } catch (error) {
+    const status = Number(error?.status || error?.code || 0);
+    console.error("AURI Gemini request failed:", status || "unknown");
+    if (status === 429 || /RESOURCE_EXHAUSTED|quota|rate.?limit/i.test(String(error?.message || ""))) {
+      return res.status(429).json({ code: "FREE_LIMIT_REACHED", error: "The Gemini free-use limit has been reached for now. Please try again later." });
+    }
+    if (status === 503 || /UNAVAILABLE|overloaded/i.test(String(error?.message || ""))) {
+      return res.status(503).json({ code: "AI_BUSY", error: "Gemini is busy right now. Please try again shortly." });
+    }
+    res.status(502).json({ error: "AURI could not reach its AI service. Please try again." });
+  }
+});
+
 app.get("/api/settings", async (req, res) => {
   if (!configReady()) return res.status(503).json({ error: "The registration service is not configured yet." });
   try {
