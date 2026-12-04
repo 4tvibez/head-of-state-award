@@ -14,7 +14,7 @@ app.use((req, res, next) => {
     const url = new URL(req.url, "http://localhost");
     url.searchParams.delete("route");
     const query = url.searchParams.toString();
-    req.url = "/api/" + route.replace(/^\\/+/, "") + (query ? "?" + query : "");
+    req.url = "/api/" + route.replace(/^\/+/, "") + (query ? "?" + query : "");
   }
   next();
 });
