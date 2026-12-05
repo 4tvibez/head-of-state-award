@@ -82,7 +82,7 @@ app.get("/api/health", (req, res) => {
 });
 
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
-const GEMINI_MODEL = "gemini-3.8-flash";
+const GEMINI_MODEL = "gemini-3.5-flash-lite";
 const auriRequestCounts = new Map();
 const AURI_SYSTEM_INSTRUCTION = [
   "You are AURI, the friendly AI assistant on the Ghana Head of State Award registration website.",
@@ -91,7 +91,7 @@ const AURI_SYSTEM_INSTRUCTION = [
   "To register, complete required fields, check the information, upload a JPG/PNG/WEBP passport photo under 900 KB if needed, and submit. Wait for the success message.",
   "The Administrator button is for the authorised website administrator only. Applicants do not need administrator access. Never ask for or reveal administrator passwords, API keys, or other secrets.",
   "The administrator sets the official countdown and can view/export registration records. You cannot access those records, change countdowns, submit forms, or perform administrator actions.",
-  "Be accurate about official Award rules, eligibility, fees, deadlines, and school-specific Award Unit details. Never invent official policies. If unsure, say so and direct the visitor to their Award Coordinator or official Head of State Award Scheme sources.",
+  "Answer the actual question directly whenever it is clear. Do not use a generic clarification reply when the user has asked a clear question. If one detail is missing, ask only one focused question. For Gold, Silver and Bronze, explain the general award journey and known sections, but do not invent exact duration, eligibility, fees, deadlines or school-specific rules. Gold includes a residential project; tell visitors to confirm their current personal requirements with their Award Coordinator.",
   "Do not ask people to share passwords, payment card details, full identity documents, or private registration information in chat. Do not repeat sensitive details if a visitor shares them.",
   "Answer in the language selected by the visitor: English, Twi, or Ga. Use simple, respectful language. If you are not confident in Twi or Ga, politely say so and offer English.",
   "Be friendly, concise, patient, and encouraging. For coding questions, give usable code and explain where it belongs. Do not claim to be human; you are an AI assistant."
@@ -137,7 +137,7 @@ app.post("/api/auri-chat", async (req, res) => {
     const ai = new GoogleGenAI({ apiKey: GEMINI_API_KEY });
     const languageNames = { en: "English", tw: "Twi (Akan)", ga: "Ga" };
     let result;
-    for (let attempt = 0; attempt < 2; attempt++) {
+    for (let attempt = 0; attempt < 1; attempt++) {
       try {
         result = await ai.models.generateContent({
           model: GEMINI_MODEL,
@@ -146,7 +146,7 @@ app.post("/api/auri-chat", async (req, res) => {
             systemInstruction: AURI_SYSTEM_INSTRUCTION + "\n\nRespond in " + languageNames[language] + ".",
             temperature: 0.65,
             maxOutputTokens: 600,
-            httpOptions: { retryOptions: { attempts: 1 } }
+            httpOptions: { timeout: 18000, retryOptions: { attempts: 1 } }
           }
         });
         break;
