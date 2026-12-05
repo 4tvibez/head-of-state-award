@@ -136,15 +136,29 @@ app.post("/api/auri-chat", async (req, res) => {
     const { GoogleGenAI } = require("@google/genai");
     const ai = new GoogleGenAI({ apiKey: GEMINI_API_KEY });
     const languageNames = { en: "English", tw: "Twi (Akan)", ga: "Ga" };
-    const result = await ai.models.generateContent({
-      model: GEMINI_MODEL,
-      contents,
-      config: {
-        systemInstruction: AURI_SYSTEM_INSTRUCTION + "\n\nRespond in " + languageNames[language] + ".",
-        temperature: 0.65,
-        maxOutputTokens: 900
+    let result;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        result = await ai.models.generateContent({
+          model: GEMINI_MODEL,
+          contents,
+          config: {
+            systemInstruction: AURI_SYSTEM_INSTRUCTION + "\n\nRespond in " + languageNames[language] + ".",
+            temperature: 0.65,
+            maxOutputTokens: 900
+          }
+        });
+        break;
+      } catch (error) {
+        const status = Number(error?.status || error?.code || 0);
+        const busy = status === 503 || /UNAVAILABLE|overloaded/i.test(String(error?.message || ""));
+        if (attempt === 0 && busy) {
+          await new Promise(resolve => setTimeout(resolve, 800));
+          continue;
+        }
+        throw error;
       }
-    });
+    }
     const reply = String(result.text || "").trim();
     if (!reply) return res.status(502).json({ error: "AURI could not prepare an answer. Please try again." });
     res.json({ reply });
