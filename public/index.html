@@ -48,12 +48,6 @@ button{border:0;border-radius:11px;padding:14px 18px;font-weight:1000;cursor:poi
 @media(max-width:650px){.auri-panel.auri-intro{width:calc(100vw - 16px);height:min(680px,calc(100vh - 24px));right:8px;bottom:12px;transform:none}.auri-panel.auri-intro .auri-avatar{width:min(180px,52vw);height:min(190px,29vh);border-radius:18px}.auri-panel.auri-intro .auri-head{padding:10px;gap:6px}.auri-panel.auri-intro .auri-head strong{font-size:21px}.auri-launcher{width:64px;height:64px;right:12px;bottom:12px}.auri-panel{right:8px;bottom:85px;width:calc(100vw - 16px);height:min(520px,calc(100vh - 105px))}}
 
 
-/* AURI presenter: force a large portrait whenever the chat opens */
-#auriPanel.auri-intro #auriHead{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:8px;text-align:center;flex:none;}
-#auriPanel.auri-intro #auriHead .auri-avatar{display:block;flex:none;width:min(300px,68vw);height:min(320px,40vh);min-width:210px;min-height:220px;border-radius:20px;overflow:hidden;position:relative;}
-#auriPanel.auri-intro #auriHead .auri-photo{display:block;width:100%;height:100%;object-fit:cover;object-position:center 20%;}
-#auriPanel.auri-intro .auri-messages{min-height:70px;}
-@media(max-width:650px){#auriPanel.auri-intro #auriHead .auri-avatar{width:min(250px,68vw);height:min(270px,34vh);min-width:190px;min-height:190px;}}
 </style>
 </head>
 <body>
@@ -141,7 +135,7 @@ function auriSpeak(text){
 }
 function auriVoiceStatus(message){const el=$("auriVoiceStatus");if(el)el.textContent=message}
 if("speechSynthesis"in window){window.speechSynthesis.getVoices();window.speechSynthesis.onvoiceschanged=()=>window.speechSynthesis.getVoices()}
-function auriOpen(){ $("auriPanel").classList.remove("hide");$("auriPanel").classList.add("auri-intro");$("auriInput").focus();if(!$("auriMessages").dataset.opened){$("auriMessages").dataset.opened="1";auriLastReply="Hello! Welcome to the Head of State Award website. My name is AURI, and I am here to help you with your registration. You can ask me questions by typing or using the microphone.";auriSpeak(auriLastReply);}}
+function auriOpen(){ $("auriPanel").classList.remove("hide");$("auriPanel").classList.remove("auri-intro");$("auriInput").focus();if(!$("auriMessages").dataset.opened){$("auriMessages").dataset.opened="1";auriLastReply="Hello! Welcome to the Head of State Award website. My name is AURI, and I am here to help you with your registration. You can ask me questions by typing or using the microphone.";auriSpeak(auriLastReply);}}
 function auriAnswer(q){const s=q.toLowerCase().trim().replace(/[^a-z0-9\\s']/g," ").replace(/\\s+/g," ");const lang=$("auriLanguage").value;
 if(lang==="tw"){if(/^(hi|hello|hey|good morning|good afternoon|good evening)$/.test(s))return "Akwaaba! Mema wo akwaaba. Ɛhe na mɛboa wo nnɛ?";if(/help|stuck|problem|error/.test(s))return "Mewɔ ha sɛ mɛboa wo. Ka field anaa ɔhaw a worehyia no kyerɛ me.";if(/register|registration|form/.test(s))return "Hyɛ nsɛm a wɔhwehwɛ wɔ form no mu ma. Nsɛm a wɔde * ahyɛ no yɛ compulsory.";return "Mepa wo kyɛw, bisa me asɛm no wɔ English mu sɛnea ɛbɛyɛ a mɛkyerɛ wo yiye."}
 if(lang==="ga"){if(/^(hi|hello|hey|good morning|good afternoon|good evening)$/.test(s))return "Ojekoo! Akwaaba. Mɛboa wo hewɔ registration lɛ.";if(/help|stuck|problem|error/.test(s))return "Mɛboa bo. Kɛ bo niŋ hewalɛ lɛ kɛ mi.";return "Mepa wo kyɛw, bisa me asɛm no wɔ English mu sɛnea mɛtumi akyerɛ wo yiye."}
