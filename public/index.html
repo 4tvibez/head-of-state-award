@@ -126,8 +126,9 @@ function auriSpeak(text){
       console.warn("AURI speech error:",event.error);
       auriVoiceStatus("AURI voice did not play. Tap Test sound once, then try again.");
     };
-    // Mobile browsers may suspend speech until a user gesture resumes the engine.
-    window.setTimeout(()=>{try{synth.resume();synth.speak(utterance);}catch(error){console.error(error);auriVoiceStatus("AURI could not start speaking. Tap Test sound.");}},120);
+    // Speak immediately: Android Chrome can block speech if it is delayed with setTimeout.
+    synth.resume();
+    synth.speak(utterance);
   }catch(error){
     console.error("AURI speech failed:",error);
     auriVoiceStatus("AURI could not start speaking. Tap Test sound and check your phone's text-to-speech settings.");
