@@ -97,7 +97,28 @@ let auriLastReply="Hello! I'm AURI, your Head of State Award registration assist
 let auriHistory=[];
 let auriSpeakEnabled=true,auriRecognition=null,auriIdlePrompted=false;
 function auriAddMessage(text,who="bot"){const box=$("auriMessages");const node=document.createElement("div");node.className="auri-msg "+who;node.textContent=text;box.appendChild(node);box.scrollTop=box.scrollHeight;if(who==="bot"||who==="user"){auriHistory.push({role:who==="user"?"user":"model",text:String(text).slice(0,2000)});if(auriHistory.length>12)auriHistory=auriHistory.slice(-12)}if(who==="bot"){auriLastReply=text;if(auriSpeakEnabled)auriSpeak(text)}}
+let auriTwiAudio=null;
+async function auriSpeakTwi(text){
+  if(auriTwiAudio){auriTwiAudio.pause();auriTwiAudio=null;}
+  auriVoiceStatus("Preparing AURI's Twi voice…");
+  try{
+    const response=await fetch("/api/auri-tts",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text:String(text||"").slice(0,500)})});
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok||!data.audio_base64)throw new Error(data.error||"Twi voice is temporarily unavailable.");
+    const audio=new Audio("data:"+(data.mime_type||"audio/wav")+";base64,"+data.audio_base64);
+    auriTwiAudio=audio;
+    audio.onplay=()=>{$("auriHead").classList.add("auri-speaking");auriVoiceStatus("AURI is speaking Twi with Kofi…");};
+    audio.onended=()=>{$("auriHead").classList.remove("auri-speaking");auriVoiceStatus("Kofi's Twi voice is ready.");auriTwiAudio=null;};
+    audio.onerror=()=>{$("auriHead").classList.remove("auri-speaking");auriVoiceStatus("The Twi audio could not be played. Please try Test sound again.");auriTwiAudio=null;};
+    await audio.play();
+  }catch(error){
+    $("auriHead").classList.remove("auri-speaking");
+    auriVoiceStatus(error.message||"AURI's Twi voice could not start. Please try again.");
+  }
+}
 function auriSpeak(text){
+  if($("auriLanguage")&&$("auriLanguage").value==="tw"){auriSpeakTwi(text);return;}
+
   if(!("speechSynthesis" in window)||typeof SpeechSynthesisUtterance==="undefined"){
     auriVoiceStatus("Spoken replies are not supported in this browser. Please open AURI in Chrome.");return;
   }
@@ -161,10 +182,10 @@ return "I want to make sure I give you the right answer. Could you explain a lit
 }
 $("auriLauncher").addEventListener("click",auriOpen);$("auriClose").addEventListener("click",()=>{$("auriPanel").classList.add("hide");$("auriPanel").classList.remove("auri-intro");if("speechSynthesis"in window)window.speechSynthesis.cancel()});
 $("auriForm").addEventListener("submit",async e=>{e.preventDefault();const q=$("auriInput").value.trim();if(!q)return;auriAddMessage(q,"user");$("auriInput").value="";const send=$("auriForm").querySelector('button[type="submit"]');send.disabled=true;send.textContent="…";try{const r=await fetch("/api/auri-chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:auriHistory.slice(-12),language:$("auriLanguage").value})});const data=await r.json();if(!r.ok){if(data.code==="AI_NOT_CONFIGURED"){auriAddMessage("My AI connection is not configured yet. I can still help with basic registration questions for now.");auriAddMessage(auriAnswer(q));}else if(data.code==="FREE_LIMIT_REACHED"||data.code==="RATE_LIMITED"){auriAddMessage(data.error+" I won't switch to a paid service.");}else{auriAddMessage((data.error||"I'm having trouble reaching my AI service.")+" I'll try my built-in registration help.");auriAddMessage(auriAnswer(q));}}else{auriAddMessage(data.reply)}}catch(error){auriAddMessage("I couldn't connect to my AI service just now. I'll try my built-in registration help.");auriAddMessage(auriAnswer(q));}finally{send.disabled=false;send.textContent="➤";$("auriInput").focus()}});
-$("auriSpeakToggle").addEventListener("click",()=>{auriSpeakEnabled=!auriSpeakEnabled;$("auriSpeakToggle").textContent=auriSpeakEnabled?"🔊 Read replies":"🔇 Silent replies";if(!auriSpeakEnabled&&"speechSynthesis"in window)window.speechSynthesis.cancel()});
-$("auriRepeat").addEventListener("click",()=>auriSpeak(auriLastReply));$("auriTestVoice").addEventListener("click",()=>{auriSpeak("Hello! I am AURI. If you can hear me, my voice is working.");});
+$("auriSpeakToggle").addEventListener("click",()=>{auriSpeakEnabled=!auriSpeakEnabled;$("auriSpeakToggle").textContent=auriSpeakEnabled?"🔊 Read replies":"🔇 Silent replies";if(!auriSpeakEnabled){if("speechSynthesis"in window)window.speechSynthesis.cancel();if(auriTwiAudio){auriTwiAudio.pause();auriTwiAudio=null;}}});
+$("auriRepeat").addEventListener("click",()=>auriSpeak(auriLastReply));$("auriTestVoice").addEventListener("click",()=>{const l=$("auriLanguage").value;auriSpeak(l==="tw"?"Akwaaba! Me din de AURI. Mɛboa wo wɔ wo Ghana Head of State Award registration no mu.":l==="ga"?"Ojekoo! AURI ni, miiba ha ni maaboɔ bo.":"Hello! I am AURI. If you can hear me, my voice is working.");});
 $("auriMic").addEventListener("click",()=>{const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){auriAddMessage("Voice input isn't supported in this browser. Please type your question instead.");return}try{auriRecognition=new SR();const l=$("auriLanguage").value;auriRecognition.lang=l==="tw"?"ak-GH":l==="ga"?"en-GH":"en-GH";auriRecognition.interimResults=false;auriRecognition.onstart=()=>$("auriMic").textContent="🔴";auriRecognition.onend=()=>$("auriMic").textContent="🎙️";auriRecognition.onerror=()=>auriAddMessage("I couldn't hear that clearly. Please try again or type your question.");auriRecognition.onresult=e=>{$("auriInput").value=e.results[0][0].transcript;$("auriForm").requestSubmit()};auriRecognition.start()}catch(err){auriAddMessage("Microphone could not start. Please check browser microphone permission.")}});
-$("auriLanguage").addEventListener("change",()=>{const l=$("auriLanguage").value;const greeting=l==="tw"?"Akwaaba! Mɛboa wo wɔ wo registration no mu.":l==="ga"?"Ojekoo! Mɛboa wo kɛ registration lɛ.":"Language changed to English. I can help you with your registration.";auriAddMessage(greeting)});
+$("auriLanguage").addEventListener("change",()=>{if(auriTwiAudio){auriTwiAudio.pause();auriTwiAudio=null;}if("speechSynthesis"in window)window.speechSynthesis.cancel();const l=$("auriLanguage").value;const greeting=l==="tw"?"Akwaaba! Mɛboa wo wɔ wo registration no mu.":l==="ga"?"Ojekoo! Mɛboa wo kɛ registration lɛ.":"Language changed to English. I can help you with your registration.";auriAddMessage(greeting)});
 let auriIdleTimer;function auriResetIdle(){clearTimeout(auriIdleTimer);auriIdlePrompted=false;auriIdleTimer=setTimeout(()=>{if(!$("auriPanel").classList.contains("hide")||auriIdlePrompted)return;auriIdlePrompted=true;auriOpen();auriAddMessage("Hi there! 😊 Do you need help with the registration? I'm right here if you have a question.")},60000)}
 document.addEventListener("input",e=>{if(e.target.closest("#form"))auriResetIdle()});document.addEventListener("focusin",e=>{if(e.target.closest("#form"))auriResetIdle()});auriResetIdle();
 
