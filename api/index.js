@@ -82,6 +82,7 @@ app.get("/api/health", (req, res) => {
 });
 
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
+const ABENA_API_KEY = process.env.ABENA_API_KEY;
 const GEMINI_MODEL = "gemini-3.5-flash-lite";
 const auriRequestCounts = new Map();
 const AURI_SYSTEM_INSTRUCTION = [
@@ -124,7 +125,11 @@ app.post("/api/auri-tts", async (req, res) => {
     try {
       response = await fetch("https://abena.mobobi.com/playground/api/v1/tts/synthesize/", {
         method: "POST",
-        headers: { "Content-Type": "application/json", "Accept": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "Accept": "application/json",
+          ...(ABENA_API_KEY ? { "Authorization": "Bearer " + ABENA_API_KEY } : {})
+        },
         body: JSON.stringify({ text, voice: "kofi_twi_medium", speed: 0.95 }),
         signal: controller.signal
       });
