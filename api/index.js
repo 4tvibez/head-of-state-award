@@ -121,11 +121,11 @@ app.post("/api/auri-chat", async (req, res) => {
   }
 
   const language = ["en", "tw", "ga"].includes(req.body?.language) ? req.body.language : "en";
-  const messages = Array.isArray(req.body?.messages) ? req.body.messages.slice(-12) : [];
+  const messages = Array.isArray(req.body?.messages) ? req.body.messages.slice(-8) : [];
   const contents = [];
   for (const item of messages) {
     if (!item || !["user", "model"].includes(item.role) || typeof item.text !== "string") continue;
-    const value = item.text.trim().slice(0, 2000);
+    const value = item.text.trim().slice(0, 1400);
     if (value) contents.push({ role: item.role, parts: [{ text: value }] });
   }
   if (!contents.length || contents[contents.length - 1].role !== "user") {
@@ -145,7 +145,8 @@ app.post("/api/auri-chat", async (req, res) => {
           config: {
             systemInstruction: AURI_SYSTEM_INSTRUCTION + "\n\nRespond in " + languageNames[language] + ".",
             temperature: 0.65,
-            maxOutputTokens: 900
+            maxOutputTokens: 600,
+            httpOptions: { retryOptions: { attempts: 1 } }
           }
         });
         break;
