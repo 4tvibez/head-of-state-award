@@ -132,6 +132,12 @@ app.post("/api/auri-chat", async (req, res) => {
     return res.status(400).json({ error: "Please enter a question for AURI." });
   }
 
+  // Keep the website's developer attribution deterministic; do not let the AI model replace it.
+  const latestQuestion = String(contents[contents.length - 1].parts?.[0]?.text || "").toLowerCase().replace(/[^a-z0-9\\s]/g, " ").replace(/\\s+/g, " ").trim();
+  if (/\\bwho (built|developed|created) (you|yourself)\\b|\\bwho are you built by\\b|\\bwho made you\\b/.test(latestQuestion)) {
+    return res.json({ reply: "This website was developed by the Business Information Technology (BIT) Department of Teshie Technical Institute, under the leadership of Desmond Kanyi Nador. The project was created to make registration for the Ghana Head of State Award easier, more accessible and user-friendly for participants at Teshie Technical Institute. It was also designed to replace the need for students to purchase physical registration forms. Is there anything on the registration form I can help you with today?" });
+  }
+
   try {
     const { GoogleGenAI } = require("@google/genai");
     const ai = new GoogleGenAI({ apiKey: GEMINI_API_KEY });
