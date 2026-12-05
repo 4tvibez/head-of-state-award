@@ -97,6 +97,62 @@ const AURI_SYSTEM_INSTRUCTION = [
   "Be friendly, concise, patient, and encouraging. For coding questions, give usable code and explain where it belongs. Do not claim to be human; you are an AI assistant."
 ].join(" ");
 
+// Test-only Twi speech endpoint. The API key is not required for the guest allowance.
+const auriTtsRequestCounts = new Map();
+app.post("/api/auri-tts", async (req, res) => {
+  const text = String(req.body?.text || "").trim();
+  if (!text) return res.status(400).json({ error: "Please provide text to speak." });
+  if (text.length > 500) return res.status(413).json({ error: "Twi speech is limited to 500 characters per request." });
+
+  const forwarded = String(req.headers["x-forwarded-for"] || "").split(",")[0].trim();
+  const clientKey = forwarded || req.socket?.remoteAddress || "unknown";
+  const now = Date.now();
+  const current = auriTtsRequestCounts.get(clientKey);
+  if (current && now - current.startedAt < 10 * 60 * 1000 && current.count >= 8) {
+    return res.status(429).json({ error: "AURI's Twi voice test limit has been reached. Please wait a few minutes." });
+  }
+  if (!current || now - current.startedAt >= 10 * 60 * 1000) {
+    auriTtsRequestCounts.set(clientKey, { startedAt: now, count: 1 });
+  } else {
+    current.count += 1;
+  }
+
+  try {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 45000);
+    let response;
+    try {
+      response = await fetch("https://abena.mobobi.com/playground/api/v1/tts/synthesize/", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Accept": "application/json" },
+        body: JSON.stringify({ text, voice: "kofi_twi_medium", speed: 0.95 }),
+        signal: controller.signal
+      });
+    } finally {
+      clearTimeout(timeout);
+    }
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || !data.audio_base64) {
+      console.warn("AURI Twi TTS provider response:", response.status);
+      return res.status(response.status === 429 ? 429 : response.status === 402 ? 402 : 502)
+        .json({ error: response.status === 402
+          ? "The free Twi speech allowance has been used. No payment has been made."
+          : response.status === 429
+            ? "The Twi voice service is busy. Please wait and try again."
+            : "The Twi voice service could not generate speech right now." });
+    }
+    res.json({
+      audio_base64: data.audio_base64,
+      mime_type: data.mime_type || "audio/wav",
+      voice: data.voice || "kofi_twi_medium",
+      duration_seconds: data.duration_seconds || null
+    });
+  } catch (error) {
+    console.warn("AURI Twi TTS request failed:", error.name || "unknown");
+    res.status(502).json({ error: "AURI could not reach the Twi voice service. Please try again." });
+  }
+});
+
 app.post("/api/auri-chat", async (req, res) => {
   if (!GEMINI_API_KEY) {
     return res.status(503).json({ code: "AI_NOT_CONFIGURED", error: "AURI's AI connection has not been configured yet." });
