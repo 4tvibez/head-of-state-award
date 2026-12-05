@@ -153,10 +153,7 @@ app.post("/api/auri-chat", async (req, res) => {
       } catch (error) {
         const status = Number(error?.status || error?.code || 0);
         const busy = status === 503 || /UNAVAILABLE|overloaded/i.test(String(error?.message || ""));
-        if (attempt === 0 && busy) {
-          await new Promise(resolve => setTimeout(resolve, 800));
-          continue;
-        }
+        if (attempt === 0 && busy) throw error;
         throw error;
       }
     }
