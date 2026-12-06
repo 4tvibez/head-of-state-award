@@ -90,14 +90,14 @@ app.post("/api/auri-gemini-tts", async (req, res) => {
   const text = String(req.body?.text || "").trim();
   if (!text) return res.status(400).json({ error: "Please provide text to speak." });
   if (text.length > 500) return res.status(413).json({ error: "Twi speech is limited to 500 characters per request." });
-  if (!GEMINI_API_KEY) return res.status(503).json({ error: "AURI's Gemini speech connection is not configured." });
+  if (!GEMINI_API_KEY) return res.status(503).json({ error: "Teshie Getto Boy's Gemini speech connection is not configured." });
 
   const forwarded = String(req.headers["x-forwarded-for"] || "").split(",")[0].trim();
   const clientKey = forwarded || req.socket?.remoteAddress || "unknown";
   const now = Date.now();
   const current = auriGeminiTtsCounts.get(clientKey);
   if (current && now - current.startedAt < 10 * 60 * 1000 && current.count >= 5) {
-    return res.status(429).json({ error: "AURI's Twi voice test limit has been reached. Please wait a few minutes." });
+    return res.status(429).json({ error: "Teshie Getto Boy's Twi voice test limit has been reached. Please wait a few minutes." });
   }
   if (!current || now - current.startedAt >= 10 * 60 * 1000) {
     auriGeminiTtsCounts.set(clientKey, { startedAt: now, count: 1 });
@@ -139,7 +139,7 @@ app.post("/api/auri-gemini-tts", async (req, res) => {
     });
     const data = await response.json().catch(() => ({}));
     if (!response.ok) {
-      console.warn("AURI Gemini TTS provider response:", response.status, data?.error?.status || "provider_error");
+      console.warn("Teshie Getto Boy Gemini TTS provider response:", response.status, data?.error?.status || "provider_error");
       const status = response.status === 429 ? 429 : response.status === 403 ? 403 : response.status === 404 ? 503 : 502;
       return res.status(status).json({
         error: response.status === 429
@@ -153,7 +153,7 @@ app.post("/api/auri-gemini-tts", async (req, res) => {
     }
     const audioPart = data?.candidates?.[0]?.content?.parts?.find(part => part?.inlineData?.data);
     if (!audioPart?.inlineData?.data) {
-      console.warn("AURI Gemini TTS returned no audio:", data?.promptFeedback?.blockReason || "empty_audio");
+      console.warn("Teshie Getto Boy Gemini TTS returned no audio:", data?.promptFeedback?.blockReason || "empty_audio");
       return res.status(502).json({ error: "Gemini did not return playable speech for this text." });
     }
     return res.json({
@@ -162,10 +162,10 @@ app.post("/api/auri-gemini-tts", async (req, res) => {
       voice: "Charon"
     });
   } catch (error) {
-    console.warn("AURI Gemini TTS request failed:", error.name || "unknown");
+    console.warn("Teshie Getto Boy Gemini TTS request failed:", error.name || "unknown");
     return res.status(502).json({ error: error.name === "AbortError"
       ? "Gemini took too long to prepare the Twi voice. Please try again."
-      : "AURI could not reach Gemini speech right now." });
+      : "Teshie Getto Boy could not reach Gemini speech right now." });
   } finally {
     clearTimeout(timeout);
   }
@@ -174,7 +174,7 @@ app.post("/api/auri-gemini-tts", async (req, res) => {
 const GEMINI_MODEL = "gemini-3.5-flash-lite";
 const auriRequestCounts = new Map();
 const AURI_SYSTEM_INSTRUCTION = [
-  "You are AURI, the friendly AI assistant on the Ghana Head of State Award registration website.",
+  "You are Teshie Getto Boy, the friendly AI assistant on the Ghana Head of State Award registration website.",
   "You can answer general knowledge questions and help with learning, technology, writing, and programming, including explaining and generating code when asked.",
   "You also guide visitors through this website. The form asks for full name, email, phone, gender, department, award level (Bronze, Silver, Gold), surname, first name, address, home/mobile phone, date of birth, age, Award Unit, previous experience, guardian details, passport photo, readiness, and a comment. Required fields are marked with an asterisk.",
   "To register, complete required fields, check the information, upload a JPG/PNG/WEBP passport photo under 900 KB if needed, and submit. Wait for the success message.",
@@ -198,7 +198,7 @@ app.post("/api/auri-tts", async (req, res) => {
   const now = Date.now();
   const current = auriTtsRequestCounts.get(clientKey);
   if (current && now - current.startedAt < 10 * 60 * 1000 && current.count >= 8) {
-    return res.status(429).json({ error: "AURI's Twi voice test limit has been reached. Please wait a few minutes." });
+    return res.status(429).json({ error: "Teshie Getto Boy's Twi voice test limit has been reached. Please wait a few minutes." });
   }
   if (!current || now - current.startedAt >= 10 * 60 * 1000) {
     auriTtsRequestCounts.set(clientKey, { startedAt: now, count: 1 });
@@ -226,7 +226,7 @@ app.post("/api/auri-tts", async (req, res) => {
     }
     const data = await response.json().catch(() => ({}));
     if (!response.ok || !data.audio_base64) {
-      console.warn("AURI Twi TTS provider response:", response.status);
+      console.warn("Teshie Getto Boy Twi TTS provider response:", response.status);
       return res.status(response.status === 429 ? 429 : response.status === 402 ? 402 : 502)
         .json({ error: response.status === 402
           ? "The free Twi speech allowance has been used. No payment has been made."
@@ -241,14 +241,14 @@ app.post("/api/auri-tts", async (req, res) => {
       duration_seconds: data.duration_seconds || null
     });
   } catch (error) {
-    console.warn("AURI Twi TTS request failed:", error.name || "unknown");
-    res.status(502).json({ error: "AURI could not reach the Twi voice service. Please try again." });
+    console.warn("Teshie Getto Boy Twi TTS request failed:", error.name || "unknown");
+    res.status(502).json({ error: "Teshie Getto Boy could not reach the Twi voice service. Please try again." });
   }
 });
 
 app.post("/api/auri-chat", async (req, res) => {
   if (!GEMINI_API_KEY) {
-    return res.status(503).json({ code: "AI_NOT_CONFIGURED", error: "AURI's AI connection has not been configured yet." });
+    return res.status(503).json({ code: "AI_NOT_CONFIGURED", error: "Teshie Getto Boy's AI connection has not been configured yet." });
   }
 
   const forwarded = String(req.headers["x-forwarded-for"] || "").split(",")[0].trim();
@@ -256,7 +256,7 @@ app.post("/api/auri-chat", async (req, res) => {
   const now = Date.now();
   const current = auriRequestCounts.get(clientKey);
   if (current && now - current.startedAt < 5 * 60 * 1000 && current.count >= 30) {
-    return res.status(429).json({ code: "RATE_LIMITED", error: "AURI has reached the short-term free-use limit. Please wait a few minutes and try again." });
+    return res.status(429).json({ code: "RATE_LIMITED", error: "Teshie Getto Boy has reached the short-term free-use limit. Please wait a few minutes and try again." });
   }
   if (!current || now - current.startedAt >= 5 * 60 * 1000) {
     auriRequestCounts.set(clientKey, { startedAt: now, count: 1 });
@@ -278,7 +278,7 @@ app.post("/api/auri-chat", async (req, res) => {
     if (value) contents.push({ role: item.role, parts: [{ text: value }] });
   }
   if (!contents.length || contents[contents.length - 1].role !== "user") {
-    return res.status(400).json({ error: "Please enter a question for AURI." });
+    return res.status(400).json({ error: "Please enter a question for Teshie Getto Boy." });
   }
 
   // Keep the website's developer attribution deterministic; do not let the AI model replace it.
@@ -313,18 +313,18 @@ app.post("/api/auri-chat", async (req, res) => {
       }
     }
     const reply = String(result.text || "").trim();
-    if (!reply) return res.status(502).json({ error: "AURI could not prepare an answer. Please try again." });
+    if (!reply) return res.status(502).json({ error: "Teshie Getto Boy could not prepare an answer. Please try again." });
     res.json({ reply });
   } catch (error) {
     const status = Number(error?.status || error?.code || 0);
-    console.error("AURI Gemini request failed:", status || "unknown");
+    console.error("Teshie Getto Boy Gemini request failed:", status || "unknown");
     if (status === 429 || /RESOURCE_EXHAUSTED|quota|rate.?limit/i.test(String(error?.message || ""))) {
       return res.status(429).json({ code: "FREE_LIMIT_REACHED", error: "The Gemini free-use limit has been reached for now. Please try again later." });
     }
     if (status === 503 || /UNAVAILABLE|overloaded/i.test(String(error?.message || ""))) {
       return res.status(503).json({ code: "AI_BUSY", error: "Gemini is busy right now. Please try again shortly." });
     }
-    res.status(502).json({ error: "AURI could not reach its AI service. Please try again." });
+    res.status(502).json({ error: "Teshie Getto Boy could not reach its AI service. Please try again." });
   }
 });
 
