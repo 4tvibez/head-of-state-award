@@ -83,6 +83,94 @@ app.get("/api/health", (req, res) => {
 
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
 const ABENA_API_KEY = process.env.ABENA_API_KEY;
+
+// Isolated Gemini TTS test endpoint. Uses the existing Gemini API key and free-tier quota.
+const auriGeminiTtsCounts = new Map();
+app.post("/api/auri-gemini-tts", async (req, res) => {
+  const text = String(req.body?.text || "").trim();
+  if (!text) return res.status(400).json({ error: "Please provide text to speak." });
+  if (text.length > 500) return res.status(413).json({ error: "Twi speech is limited to 500 characters per request." });
+  if (!GEMINI_API_KEY) return res.status(503).json({ error: "AURI's Gemini speech connection is not configured." });
+
+  const forwarded = String(req.headers["x-forwarded-for"] || "").split(",")[0].trim();
+  const clientKey = forwarded || req.socket?.remoteAddress || "unknown";
+  const now = Date.now();
+  const current = auriGeminiTtsCounts.get(clientKey);
+  if (current && now - current.startedAt < 10 * 60 * 1000 && current.count >= 5) {
+    return res.status(429).json({ error: "AURI's Twi voice test limit has been reached. Please wait a few minutes." });
+  }
+  if (!current || now - current.startedAt >= 10 * 60 * 1000) {
+    auriGeminiTtsCounts.set(clientKey, { startedAt: now, count: 1 });
+  } else {
+    current.count += 1;
+  }
+  if (auriGeminiTtsCounts.size > 2000) {
+    for (const [key, value] of auriGeminiTtsCounts) {
+      if (now - value.startedAt >= 10 * 60 * 1000) auriGeminiTtsCounts.delete(key);
+    }
+  }
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 45000);
+  try {
+    const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash-tts:generateContent", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-goog-api-key": GEMINI_API_KEY
+      },
+      body: JSON.stringify({
+        contents: [{ parts: [{
+          text,
+          speechMetadata: {
+            style: "Warm, clear, friendly Ghanaian male presenter. Speak naturally and respectfully at a calm conversational pace. Pronounce the Akan Twi words carefully and naturally."
+          }
+        }] }],
+        generationConfig: {
+          responseModalities: ["AUDIO"],
+          speechConfig: {
+            voiceConfig: {
+              prebuiltVoiceConfig: { voiceName: "Charon" }
+            }
+          }
+        }
+      }),
+      signal: controller.signal
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      console.warn("AURI Gemini TTS provider response:", response.status, data?.error?.status || "provider_error");
+      const status = response.status === 429 ? 429 : response.status === 403 ? 403 : response.status === 404 ? 503 : 502;
+      return res.status(status).json({
+        error: response.status === 429
+          ? "Gemini's free speech allowance or rate limit has been reached. No paid service will be used."
+          : response.status === 403
+            ? "Gemini did not allow this speech request on the current project."
+            : response.status === 404
+              ? "The Gemini speech model is not available to this API project yet."
+              : "Gemini could not generate the Twi voice right now."
+      });
+    }
+    const audioPart = data?.candidates?.[0]?.content?.parts?.find(part => part?.inlineData?.data);
+    if (!audioPart?.inlineData?.data) {
+      console.warn("AURI Gemini TTS returned no audio:", data?.promptFeedback?.blockReason || "empty_audio");
+      return res.status(502).json({ error: "Gemini did not return playable speech for this text." });
+    }
+    return res.json({
+      audio_base64: audioPart.inlineData.data,
+      mime_type: audioPart.inlineData.mimeType || "audio/wav",
+      voice: "Charon"
+    });
+  } catch (error) {
+    console.warn("AURI Gemini TTS request failed:", error.name || "unknown");
+    return res.status(502).json({ error: error.name === "AbortError"
+      ? "Gemini took too long to prepare the Twi voice. Please try again."
+      : "AURI could not reach Gemini speech right now." });
+  } finally {
+    clearTimeout(timeout);
+  }
+});
+
 const GEMINI_MODEL = "gemini-3.5-flash-lite";
 const auriRequestCounts = new Map();
 const AURI_SYSTEM_INSTRUCTION = [
