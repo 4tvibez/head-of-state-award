@@ -102,13 +102,13 @@ async function auriSpeakTwi(text){
   if(auriTwiAudio){auriTwiAudio.pause();auriTwiAudio=null;}
   auriVoiceStatus("Preparing AURI's Twi voice…");
   try{
-    const response=await fetch("/api/auri-tts",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text:String(text||"").slice(0,500)})});
+    const response=await fetch("/api/auri-gemini-tts",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text:String(text||"").slice(0,500)})});
     const data=await response.json().catch(()=>({}));
     if(!response.ok||!data.audio_base64)throw new Error(data.error||"Twi voice is temporarily unavailable.");
     const audio=new Audio("data:"+(data.mime_type||"audio/wav")+";base64,"+data.audio_base64);
     auriTwiAudio=audio;
-    audio.onplay=()=>{$("auriHead").classList.add("auri-speaking");auriVoiceStatus("AURI is speaking Twi with Kofi…");};
-    audio.onended=()=>{$("auriHead").classList.remove("auri-speaking");auriVoiceStatus("Kofi's Twi voice is ready.");auriTwiAudio=null;};
+    audio.onplay=()=>{$("auriHead").classList.add("auri-speaking");auriVoiceStatus("AURI is speaking Twi…");};
+    audio.onended=()=>{$("auriHead").classList.remove("auri-speaking");auriVoiceStatus("AURI's Twi voice is ready.");auriTwiAudio=null;};
     audio.onerror=()=>{$("auriHead").classList.remove("auri-speaking");auriVoiceStatus("The Twi audio could not be played. Please try Test sound again.");auriTwiAudio=null;};
     await audio.play();
   }catch(error){
