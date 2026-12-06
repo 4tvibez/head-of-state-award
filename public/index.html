@@ -32,7 +32,7 @@ button{border:0;border-radius:11px;padding:14px 18px;font-weight:1000;cursor:poi
 .photo-preview{margin-top:10px;text-align:center}.photo-preview img{max-width:150px;max-height:150px;border-radius:10px;border:2px solid #ffd34e;display:none}
 @media(max-width:650px){.grid,.choices,.countline,.adminGrid,.excite{grid-template-columns:1fr}.logo{width:170px;height:170px}.card{padding:16px}.wrap{padding:12px 9px 25px}}
 
-/* AURI human-style assistant */
+/* TESHIE GETTO BOY human-style assistant */
 .auri-launcher{position:fixed;right:18px;bottom:18px;z-index:30;border:2px solid #ffd34e;border-radius:50%;width:76px;height:76px;padding:0;background:linear-gradient(145deg,#10264b,#030b1c);box-shadow:0 5px 28px #0009;overflow:hidden}
 .auri-launcher svg,.auri-launcher .auri-photo{width:100%;height:100%;object-fit:cover;object-position:center 24%}.auri-avatar .auri-photo{width:100%;height:100%;object-fit:cover;object-position:center 22%}.auri-panel.auri-intro{width:min(560px,calc(100vw - 24px));height:min(690px,calc(100vh - 40px));right:50%;bottom:50%;transform:translate(50%,50%);box-shadow:0 25px 90px #000d}.auri-panel.auri-intro .auri-head{padding:14px;display:flex;flex-direction:column;gap:8px;text-align:center}.auri-panel.auri-intro .auri-avatar{width:min(210px,58vw);height:min(245px,32vh);border-radius:20px;position:relative;box-shadow:0 0 24px #ffd34e55}.auri-panel.auri-intro .auri-avatar .auri-photo{object-fit:cover;object-position:center 20%}.auri-panel.auri-intro .auri-head strong{font-size:24px}.auri-panel.auri-intro .auri-head small{font-size:13px}.auri-panel.auri-intro .auri-messages{font-size:16px}.auri-launcher:after{content:"";position:absolute;right:3px;bottom:4px;width:13px;height:13px;background:#16a34a;border:2px solid white;border-radius:50%}
 .auri-panel{position:fixed;right:18px;bottom:105px;z-index:31;width:min(370px,calc(100vw - 24px));height:min(560px,calc(100vh - 135px));background:#fff;border:2px solid #d6ad3b;border-radius:20px;box-shadow:0 18px 60px #0009;display:flex;flex-direction:column;overflow:hidden;color:#12213b}
@@ -93,7 +93,7 @@ button{border:0;border-radius:11px;padding:14px 18px;font-weight:1000;cursor:poi
 let token=null,target=null,cachedRegistrations=[];const $=id=>document.getElementById(id);
 
 /* AURI voice-enabled registration helper (starter version) */
-let auriLastReply="Hello! I'm AURI, your Head of State Award registration assistant. How can I help you?";
+let auriLastReply="Hello! I'm TESHIE GETTO BOY, your Head of State Award registration assistant. How can I help you?";
 let auriHistory=[];
 let auriSpeakEnabled=true,auriRecognition=null,auriIdlePrompted=false;
 function auriAddMessage(text,who="bot"){const box=$("auriMessages");const node=document.createElement("div");node.className="auri-msg "+who;node.textContent=text;box.appendChild(node);box.scrollTop=box.scrollHeight;if(who==="bot"||who==="user"){auriHistory.push({role:who==="user"?"user":"model",text:String(text).slice(0,2000)});if(auriHistory.length>12)auriHistory=auriHistory.slice(-12)}if(who==="bot"){auriLastReply=text;if(auriSpeakEnabled)auriSpeak(text)}}
@@ -118,12 +118,12 @@ function auriSpeak(text){
       if(voice)utterance.voice=voice;
     };
     chooseVoice();
-    utterance.onstart=()=>{$("auriHead").classList.add("auri-speaking");auriVoiceStatus("AURI is speaking…");};
+    utterance.onstart=()=>{$("auriHead").classList.add("auri-speaking");auriVoiceStatus("teshie getto boy is speaking…");};
     utterance.onend=()=>{$("auriHead").classList.remove("auri-speaking");auriVoiceStatus("Voice is ready.");};
     utterance.onerror=(event)=>{
       $("auriHead").classList.remove("auri-speaking");
-      console.warn("AURI speech error:",event.error);
-      auriVoiceStatus("AURI voice did not play. Tap Test sound once, then try again.");
+      console.warn("TESHIE GETTO BOY speech error:",event.error);
+      auriVoiceStatus("TESHIE GETTO BOY  voice did not play. Tap Test sound once, then try again.");
     };
     // Speak immediately: Android Chrome can block speech if it is delayed with setTimeout.
     synth.resume();
