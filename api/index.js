@@ -172,7 +172,7 @@ app.post("/api/auri-gemini-tts", async (req, res) => {
 const GEMINI_MODEL = "gemini-3.5-flash-lite";
 const auriRequestCounts = new Map();
 const AURI_SYSTEM_INSTRUCTION = [
-  "You are AURI, the friendly AI assistant on the Ghana Head of State Award registration website.",
+  "You are Teshie Getto Bot, the friendly AI assistant on the Ghana Head of State Award registration website.",
   "You can answer general knowledge questions and help with learning, technology, writing, and programming, including explaining and generating code when asked.",
   "You also guide visitors through this website. The form asks for full name, email, phone, gender, department, award level (Bronze, Silver, Gold), surname, first name, address, home/mobile phone, date of birth, age, Award Unit, previous experience, guardian details, passport photo, readiness, and a comment. Required fields are marked with an asterisk.",
   "To register, complete required fields, check the information, upload a JPG/PNG/WEBP passport photo under 900 KB if needed, and submit. Wait for the success message.",
@@ -186,7 +186,7 @@ const AURI_SYSTEM_INSTRUCTION = [
 
 app.post("/api/auri-chat", async (req, res) => {
   if (!GEMINI_API_KEY) {
-    return res.status(503).json({ code: "AI_NOT_CONFIGURED", error: "AURI's AI connection has not been configured yet." });
+    return res.status(503).json({ code: "AI_NOT_CONFIGURED", error: "Teshie Getto Bot's AI connection has not been configured yet." });
   }
 
   const forwarded = String(req.headers["x-forwarded-for"] || "").split(",")[0].trim();
@@ -194,7 +194,7 @@ app.post("/api/auri-chat", async (req, res) => {
   const now = Date.now();
   const current = auriRequestCounts.get(clientKey);
   if (current && now - current.startedAt < 5 * 60 * 1000 && current.count >= 30) {
-    return res.status(429).json({ code: "RATE_LIMITED", error: "AURI has reached the short-term free-use limit. Please wait a few minutes and try again." });
+    return res.status(429).json({ code: "RATE_LIMITED", error: "Teshie Getto Bot has reached the short-term free-use limit. Please wait a few minutes and try again." });
   }
   if (!current || now - current.startedAt >= 5 * 60 * 1000) {
     auriRequestCounts.set(clientKey, { startedAt: now, count: 1 });
@@ -216,7 +216,7 @@ app.post("/api/auri-chat", async (req, res) => {
     if (value) contents.push({ role: item.role, parts: [{ text: value }] });
   }
   if (!contents.length || contents[contents.length - 1].role !== "user") {
-    return res.status(400).json({ error: "Please enter a question for AURI." });
+    return res.status(400).json({ error: "Please enter a question for Teshie Getto Bot." });
   }
 
   // Keep the website's developer attribution deterministic; do not let the AI model replace it.
@@ -251,7 +251,7 @@ app.post("/api/auri-chat", async (req, res) => {
       }
     }
     const reply = String(result.text || "").trim();
-    if (!reply) return res.status(502).json({ error: "AURI could not prepare an answer. Please try again." });
+    if (!reply) return res.status(502).json({ error: "Teshie Getto Bot could not prepare an answer. Please try again." });
     res.json({ reply });
   } catch (error) {
     const status = Number(error?.status || error?.code || 0);
@@ -262,7 +262,7 @@ app.post("/api/auri-chat", async (req, res) => {
     if (status === 503 || /UNAVAILABLE|overloaded/i.test(String(error?.message || ""))) {
       return res.status(503).json({ code: "AI_BUSY", error: "Gemini is busy right now. Please try again shortly." });
     }
-    res.status(502).json({ error: "AURI could not reach its AI service. Please try again." });
+    res.status(502).json({ error: "Teshie Getto Bot could not reach its AI service. Please try again." });
   }
 });
 
