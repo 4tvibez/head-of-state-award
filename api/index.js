@@ -94,8 +94,8 @@ app.post("/api/auri-gemini-tts", async (req, res) => {
   const clientKey = forwarded || req.socket?.remoteAddress || "unknown";
   const now = Date.now();
   const current = auriGeminiTtsCounts.get(clientKey);
-  if (current && now - current.startedAt < 10 * 60 * 1000 && current.count >= 5) {
-    return res.status(429).json({ error: "Teshie Getto Bot's Twi voice limit has been reached. Please wait a few minutes." });
+  if (current && now - current.startedAt < 10 * 60 * 1000 && current.count >= 15) {
+    return res.status(429).json({ error: "Teshie Getto Bot's temporary Twi speech limit has been reached (15 requests per 10 minutes). Please try again later." });
   }
   if (!current || now - current.startedAt >= 10 * 60 * 1000) {
     auriGeminiTtsCounts.set(clientKey, { startedAt: now, count: 1 });
