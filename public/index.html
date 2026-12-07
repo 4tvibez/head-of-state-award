@@ -100,60 +100,25 @@ function auriAddMessage(text,who="bot"){const box=$("auriMessages");const node=d
 let auriTwiAudio=null;
 async function auriSpeakTwi(text){
   if(auriTwiAudio){auriTwiAudio.pause();auriTwiAudio=null;}
-  auriVoiceStatus("Preparing Teshie Getto Bot's Twi voice…");
+  const language=$("auriLanguage")?.value||"en";
+  const languageLabel={en:"English",tw:"Twi",ga:"Ga"}[language]||"English";
+  auriVoiceStatus("Preparing Teshie Getto Bot's "+languageLabel+" voice…");
   try{
-    const response=await fetch("/api/auri-gemini-tts",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text:String(text||"").slice(0,500)})});
+    const response=await fetch("/api/auri-gemini-tts",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text:String(text||"").slice(0,500),language})});
     const data=await response.json().catch(()=>({}));
-    if(!response.ok||!data.audio_base64)throw new Error(data.error||"Twi voice is temporarily unavailable.");
+    if(!response.ok||!data.audio_base64)throw new Error(data.error||languageLabel+" voice is temporarily unavailable.");
     const audio=new Audio("data:"+(data.mime_type||"audio/wav")+";base64,"+data.audio_base64);
     auriTwiAudio=audio;
-    audio.onplay=()=>{$("auriHead").classList.add("auri-speaking");auriVoiceStatus("Teshie Getto Bot is speaking Twi…");};
-    audio.onended=()=>{$("auriHead").classList.remove("auri-speaking");auriVoiceStatus("Teshie Getto Bot's Twi voice is ready.");auriTwiAudio=null;};
-    audio.onerror=()=>{$("auriHead").classList.remove("auri-speaking");auriVoiceStatus("The Twi audio could not be played. Please try Test sound again.");auriTwiAudio=null;};
+    audio.onplay=()=>{$("auriHead").classList.add("auri-speaking");auriVoiceStatus("Teshie Getto Bot is speaking "+languageLabel+"…");};
+    audio.onended=()=>{$("auriHead").classList.remove("auri-speaking");auriVoiceStatus("Teshie Getto Bot's "+languageLabel+" voice is ready.");auriTwiAudio=null;};
+    audio.onerror=()=>{$("auriHead").classList.remove("auri-speaking");auriVoiceStatus("The "+languageLabel+" audio could not be played. Please try Test sound again.");auriTwiAudio=null;};
     await audio.play();
   }catch(error){
     $("auriHead").classList.remove("auri-speaking");
-    auriVoiceStatus(error.message||"Teshie Getto Bot's Twi voice could not start. Please try again.");
+    auriVoiceStatus(error.message||"Teshie Getto Bot's voice could not start. Please try again.");
   }
 }
-function auriSpeak(text){
-  if($("auriLanguage")&&$("auriLanguage").value==="tw"){auriSpeakTwi(text);return;}
-
-  if(!("speechSynthesis" in window)||typeof SpeechSynthesisUtterance==="undefined"){
-    auriVoiceStatus("Spoken replies are not supported in this browser. Please open Teshie Getto Bot in Chrome.");return;
-  }
-  const synth=window.speechSynthesis;
-  try{
-    synth.cancel();
-    synth.resume();
-    const utterance=new SpeechSynthesisUtterance(String(text||"Hello! I am Teshie Getto Bot."));
-    utterance.lang="en-US";utterance.rate=0.92;utterance.pitch=0.82;utterance.volume=1;
-    const chooseVoice=()=>{
-      const voices=synth.getVoices();
-      const englishVoices=voices.filter(v=>v.lang&&/^en([_-]|$)/i.test(v.lang));
-      const maleName=/(\bmale\b|david|daniel|james|guy|oliver|aaron|fred|tom|mark|ryan|arthur|george|thomas|matthew|andrew|alexander)/i;
-      const preferred=englishVoices.find(v=>maleName.test(v.name||""));
-      const usMale=englishVoices.find(v=>/^en([_-])?US$/i.test(v.lang)&&maleName.test(v.name||""));
-      const ukMale=englishVoices.find(v=>/^en([_-])?GB$/i.test(v.lang)&&maleName.test(v.name||""));
-      const voice=usMale||ukMale||preferred;
-      if(voice)utterance.voice=voice;
-    };
-    chooseVoice();
-    utterance.onstart=()=>{$("auriHead").classList.add("auri-speaking");auriVoiceStatus("Teshie Getto Bot is speaking…");};
-    utterance.onend=()=>{$("auriHead").classList.remove("auri-speaking");auriVoiceStatus("Voice is ready.");};
-    utterance.onerror=(event)=>{
-      $("auriHead").classList.remove("auri-speaking");
-      console.warn("Teshie Getto Bot speech error:",event.error);
-      auriVoiceStatus("Teshie Getto Bot  voice did not play. Tap Test sound once, then try again.");
-    };
-    // Speak immediately: Android Chrome can block speech if it is delayed with setTimeout.
-    synth.resume();
-    synth.speak(utterance);
-  }catch(error){
-    console.error("Teshie Getto Bot speech failed:",error);
-    auriVoiceStatus("Teshie Getto Bot could not start speaking. Tap Test sound and check your phone's text-to-speech settings.");
-  }
-}
+function auriSpeak(text){auriSpeakTwi(text);}
 function auriVoiceStatus(message){const el=$("auriVoiceStatus");if(el)el.textContent=message}
 if("speechSynthesis"in window){window.speechSynthesis.getVoices();window.speechSynthesis.onvoiceschanged=()=>window.speechSynthesis.getVoices()}
 function auriOpen(){ $("auriPanel").classList.remove("hide");$("auriPanel").classList.remove("auri-intro");$("auriInput").focus();if(!$("auriMessages").dataset.opened){$("auriMessages").dataset.opened="1";auriLastReply="Hello! Welcome to the Head of State Award website. My name is Teshie Getto Bot, and I am here to help you with your registration. You can ask me questions by typing or using the microphone.";auriSpeak(auriLastReply);}}
