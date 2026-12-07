@@ -86,16 +86,23 @@ const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
 const auriGeminiTtsCounts = new Map();
 app.post("/api/auri-gemini-tts", async (req, res) => {
   const text = String(req.body?.text || "").trim();
+  const language = ["en", "tw", "ga"].includes(req.body?.language) ? req.body.language : "en";
+  const languageNames = { en: "English", tw: "Asante Twi (Akan)", ga: "Teshie Ga" };
+  const languageInstructions = {
+    en: "Read the following text aloud exactly as written in clear, natural English with a warm Ghanaian male delivery. Keep a calm, smooth conversational pace, with natural pauses at punctuation. Do not translate or paraphrase.",
+    tw: "Read the following text aloud exactly as written in Asante Twi (Akan), using natural Ghanaian Asante Twi pronunciation. This is Twi, not English. Do not translate, paraphrase, or switch to English pronunciation. Speak warmly and clearly at a calm conversational pace.",
+    ga: "Read the following text aloud exactly as written in Teshie Ga, using natural Ga pronunciation from the Greater Accra coastal community. This is Ga, not English or Twi. Do not translate or paraphrase. Speak warmly and clearly at a calm conversational pace."
+  };
   if (!text) return res.status(400).json({ error: "Please provide text to speak." });
-  if (text.length > 500) return res.status(413).json({ error: "Twi speech is limited to 500 characters per request." });
-  if (!GEMINI_API_KEY) return res.status(503).json({ error: "Teshie Getto Bot's Twi speech connection is not configured." });
+  if (text.length > 500) return res.status(413).json({ error: "Speech is limited to 500 characters per request." });
+  if (!GEMINI_API_KEY) return res.status(503).json({ error: "Teshie Getto Bot's Gemini speech connection is not configured." });
 
   const forwarded = String(req.headers["x-forwarded-for"] || "").split(",")[0].trim();
   const clientKey = forwarded || req.socket?.remoteAddress || "unknown";
   const now = Date.now();
   const current = auriGeminiTtsCounts.get(clientKey);
   if (current && now - current.startedAt < 10 * 60 * 1000 && current.count >= 15) {
-    return res.status(429).json({ error: "Teshie Getto Bot's temporary Twi speech limit has been reached (15 requests per 10 minutes). Please try again later." });
+    return res.status(429).json({ error: "Teshie Getto Bot's temporary speech limit has been reached (15 requests per 10 minutes). Please try again later." });
   }
   if (!current || now - current.startedAt >= 10 * 60 * 1000) {
     auriGeminiTtsCounts.set(clientKey, { startedAt: now, count: 1 });
@@ -119,7 +126,7 @@ app.post("/api/auri-gemini-tts", async (req, res) => {
       },
       body: JSON.stringify({
         contents: [{ parts: [{
-          text: "Read the following text aloud exactly as written in Asante Twi (Akan), using natural Ghanaian Asante Twi pronunciation. This is Twi, not English. Do not translate, paraphrase, or switch to English pronunciation. Speak warmly and clearly at a calm conversational pace.\n\nText to speak:\n" + text
+          text: languageInstructions[language] + "\n\nText to speak:\n" + text
         }] }],
         generationConfig: {
           responseModalities: ["AUDIO"],
@@ -160,7 +167,7 @@ app.post("/api/auri-gemini-tts", async (req, res) => {
     console.warn("AURI Gemini TTS request failed:", error.name || "unknown");
     return res.status(502).json({ error: error.name === "AbortError"
       ? "Gemini took too long to prepare the Twi voice. Please try again."
-      : "Teshie Getto Bot could not reach the Twi speech service right now." });
+      : "Teshie Getto Bot could not reach the Gemini speech service right now." });
   } finally {
     clearTimeout(timeout);
   }
