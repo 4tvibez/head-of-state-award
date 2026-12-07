@@ -88,14 +88,14 @@ app.post("/api/auri-gemini-tts", async (req, res) => {
   const text = String(req.body?.text || "").trim();
   if (!text) return res.status(400).json({ error: "Please provide text to speak." });
   if (text.length > 500) return res.status(413).json({ error: "Twi speech is limited to 500 characters per request." });
-  if (!GEMINI_API_KEY) return res.status(503).json({ error: "AURI's Gemini speech connection is not configured." });
+  if (!GEMINI_API_KEY) return res.status(503).json({ error: "Teshie Getto Bot's Twi speech connection is not configured." });
 
   const forwarded = String(req.headers["x-forwarded-for"] || "").split(",")[0].trim();
   const clientKey = forwarded || req.socket?.remoteAddress || "unknown";
   const now = Date.now();
   const current = auriGeminiTtsCounts.get(clientKey);
   if (current && now - current.startedAt < 10 * 60 * 1000 && current.count >= 5) {
-    return res.status(429).json({ error: "AURI's Twi voice test limit has been reached. Please wait a few minutes." });
+    return res.status(429).json({ error: "Teshie Getto Bot's Twi voice limit has been reached. Please wait a few minutes." });
   }
   if (!current || now - current.startedAt >= 10 * 60 * 1000) {
     auriGeminiTtsCounts.set(clientKey, { startedAt: now, count: 1 });
@@ -163,7 +163,7 @@ app.post("/api/auri-gemini-tts", async (req, res) => {
     console.warn("AURI Gemini TTS request failed:", error.name || "unknown");
     return res.status(502).json({ error: error.name === "AbortError"
       ? "Gemini took too long to prepare the Twi voice. Please try again."
-      : "AURI could not reach Gemini speech right now." });
+      : "Teshie Getto Bot could not reach the Twi speech service right now." });
   } finally {
     clearTimeout(timeout);
   }
