@@ -82,13 +82,48 @@ app.get("/api/health", (req, res) => {
 });
 
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
-// Isolated Gemini TTS test endpoint. Uses the existing Gemini API key and free-tier quota.
+
+// Free, no-key Twi fallback. This is used only when Gemini speech is unavailable.
+// Kofi is the male Asante Twi voice; no payment credentials or paid fallback are used.
+async function generateAbenaTwiFallback(text) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 12000);
+  try {
+    const response = await fetch("https://abena.mobobi.com/playground/api/v1/tts/synthesize/", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Accept": "application/json" },
+      body: JSON.stringify({ text, voice: "kofi_twi_medium", speed: 0.95 }),
+      signal: controller.signal
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || data?.status !== "success" || !data?.audio_base64) {
+      console.warn("Teshie Getto Bot backup Twi speech unavailable:", response.status || "invalid_response");
+      return null;
+    }
+    return {
+      audio_base64: data.audio_base64,
+      mime_type: data.mime_type || "audio/wav",
+      voice: "Kofi (backup)"
+    };
+  } catch (error) {
+    console.warn("Teshie Getto Bot backup Twi speech failed:", error.name || "unknown");
+    return null;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+// Isolated Gemini TTS endpoint. Keeps Gemini as the primary voice and uses the free backup only on failure.
 const auriGeminiTtsCounts = new Map();
 app.post("/api/auri-gemini-tts", async (req, res) => {
   const text = String(req.body?.text || "").trim();
   if (!text) return res.status(400).json({ error: "Please provide text to speak." });
   if (text.length > 500) return res.status(413).json({ error: "Twi speech is limited to 500 characters per request." });
-  if (!GEMINI_API_KEY) return res.status(503).json({ error: "Teshie Getto Bot's Twi speech connection is not configured." });
+  if (!GEMINI_API_KEY) {
+    const backup = await generateAbenaTwiFallback(text);
+    if (backup) return res.json(backup);
+    return res.status(503).json({ error: "Teshie Getto Bot's Twi speech services are temporarily unavailable." });
+  }
 
   const forwarded = String(req.headers["x-forwarded-for"] || "").split(",")[0].trim();
   const clientKey = forwarded || req.socket?.remoteAddress || "unknown";
@@ -135,6 +170,8 @@ app.post("/api/auri-gemini-tts", async (req, res) => {
     const data = await response.json().catch(() => ({}));
     if (!response.ok) {
       console.warn("AURI Gemini TTS provider response:", response.status, data?.error?.status || "provider_error");
+      const backup = await generateAbenaTwiFallback(text);
+      if (backup) return res.json(backup);
       const status = response.status === 429 ? 429 : response.status === 403 ? 403 : response.status === 404 ? 503 : 502;
       return res.status(status).json({
         error: response.status === 429
@@ -149,7 +186,9 @@ app.post("/api/auri-gemini-tts", async (req, res) => {
     const audioPart = data?.candidates?.[0]?.content?.parts?.find(part => part?.inlineData?.data);
     if (!audioPart?.inlineData?.data) {
       console.warn("AURI Gemini TTS returned no audio:", data?.promptFeedback?.blockReason || "empty_audio");
-      return res.status(502).json({ error: "Gemini did not return playable speech for this text." });
+      const backup = await generateAbenaTwiFallback(text);
+      if (backup) return res.json(backup);
+      return res.status(502).json({ error: "Neither Twi speech service could generate audio right now." });
     }
     return res.json({
       audio_base64: audioPart.inlineData.data,
@@ -158,9 +197,9 @@ app.post("/api/auri-gemini-tts", async (req, res) => {
     });
   } catch (error) {
     console.warn("AURI Gemini TTS request failed:", error.name || "unknown");
-    return res.status(502).json({ error: error.name === "AbortError"
-      ? "Gemini took too long to prepare the Twi voice. Please try again."
-      : "Teshie Getto Bot could not reach the Twi speech service right now." });
+    const backup = await generateAbenaTwiFallback(text);
+    if (backup) return res.json(backup);
+    return res.status(502).json({ error: "Neither Twi speech service could generate audio right now. Please try again." });
   } finally {
     clearTimeout(timeout);
   }
