@@ -119,12 +119,6 @@ app.post("/api/auri-gemini-tts", async (req, res) => {
   const text = String(req.body?.text || "").trim();
   if (!text) return res.status(400).json({ error: "Please provide text to speak." });
   if (text.length > 500) return res.status(413).json({ error: "Twi speech is limited to 500 characters per request." });
-  if (!GEMINI_API_KEY) {
-    const backup = await generateAbenaTwiFallback(text);
-    if (backup) return res.json(backup);
-    return res.status(503).json({ error: "Teshie Getto Bot's Twi speech services are temporarily unavailable." });
-  }
-
   const forwarded = String(req.headers["x-forwarded-for"] || "").split(",")[0].trim();
   const clientKey = forwarded || req.socket?.remoteAddress || "unknown";
   const now = Date.now();
@@ -141,6 +135,12 @@ app.post("/api/auri-gemini-tts", async (req, res) => {
     for (const [key, value] of auriGeminiTtsCounts) {
       if (now - value.startedAt >= 10 * 60 * 1000) auriGeminiTtsCounts.delete(key);
     }
+  }
+
+  if (!GEMINI_API_KEY) {
+    const backup = await generateAbenaTwiFallback(text);
+    if (backup) return res.json(backup);
+    return res.status(503).json({ error: "Teshie Getto Bot's Twi speech services are temporarily unavailable." });
   }
 
   const controller = new AbortController();
