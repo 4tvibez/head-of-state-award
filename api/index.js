@@ -119,10 +119,7 @@ app.post("/api/auri-gemini-tts", async (req, res) => {
       },
       body: JSON.stringify({
         contents: [{ parts: [{
-          text,
-          speechMetadata: {
-            style: "Warm, clear, friendly Ghanaian male presenter. Speak naturally and respectfully at a calm conversational pace. Pronounce the Akan Twi words carefully and naturally."
-          }
+          text: "Read the following text aloud exactly as written in Asante Twi (Akan), using natural Ghanaian Asante Twi pronunciation. This is Twi, not English. Do not translate, paraphrase, or switch to English pronunciation. Speak warmly and clearly at a calm conversational pace.\n\nText to speak:\n" + text
         }] }],
         generationConfig: {
           responseModalities: ["AUDIO"],
